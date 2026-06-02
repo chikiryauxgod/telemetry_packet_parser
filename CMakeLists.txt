@@ -31,6 +31,7 @@ add_subdirectory(third_party/googletest)
 enable_testing()
 
 add_executable(telemetry_unit_tests
+    tests/unit/data_model_test.cpp
     tests/unit/telemetry_service_smoke_test.cpp
 )
 
