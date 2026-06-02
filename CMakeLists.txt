@@ -8,6 +8,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_library(telemetry_packet_parser STATIC
     src/crc8.cpp
+    src/frame_parser.cpp
     src/telemetry_service.cpp
 )
 
@@ -34,6 +35,7 @@ enable_testing()
 add_executable(telemetry_unit_tests
     tests/unit/crc8_test.cpp
     tests/unit/data_model_test.cpp
+    tests/unit/frame_parser_test.cpp
     tests/unit/telemetry_service_smoke_test.cpp
 )
 
