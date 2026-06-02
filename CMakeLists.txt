@@ -1,0 +1,43 @@
+cmake_minimum_required(VERSION 3.16)
+
+project(telemetry_packet_parser VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+
+add_library(telemetry_packet_parser STATIC
+    src/telemetry_service.cpp
+)
+
+target_include_directories(telemetry_packet_parser
+    PUBLIC
+        ${PROJECT_SOURCE_DIR}/include
+)
+
+target_compile_features(telemetry_packet_parser PUBLIC cxx_std_17)
+
+add_executable(telemetry_example
+    example/example.cpp
+)
+
+target_link_libraries(telemetry_example
+    PRIVATE
+        telemetry_packet_parser
+)
+
+add_subdirectory(third_party/googletest)
+
+enable_testing()
+
+add_executable(telemetry_unit_tests
+    tests/unit/telemetry_service_smoke_test.cpp
+)
+
+target_link_libraries(telemetry_unit_tests
+    PRIVATE
+        telemetry_packet_parser
+        GTest::gtest_main
+)
+
+add_test(NAME telemetry_unit_tests COMMAND telemetry_unit_tests)
