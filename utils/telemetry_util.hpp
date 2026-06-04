@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <iostream>
 #include <optional>
+#include <string>
 #include <variant>
 
 #include "telemetry/sensor_reading.hpp"
@@ -93,6 +94,67 @@ inline void print_event_counters(std::ostream& output, const TelemetryEventCount
     output << "events.frame_parsed: " << counters.parsed_frames << '\n';
     output << "events.value_updated: " << counters.updated_values << '\n';
     output << "events.value_rejected: " << counters.rejected_values << '\n';
+}
+
+inline bool hex_digit_to_value(char digit, std::uint8_t& value) {
+    if (digit >= '0' && digit <= '9') {
+        value = static_cast<std::uint8_t>(digit - '0');
+        return true;
+    }
+
+    if (digit >= 'a' && digit <= 'f') {
+        value = static_cast<std::uint8_t>(digit - 'a' + 10);
+        return true;
+    }
+
+    if (digit >= 'A' && digit <= 'F') {
+        value = static_cast<std::uint8_t>(digit - 'A' + 10);
+        return true;
+    }
+
+    return false;
+}
+
+inline bool parse_hex_byte(std::string token, std::uint8_t& byte) {
+    if (token.size() > 2 && token[0] == '0' && (token[1] == 'x' || token[1] == 'X')) {
+        token.erase(0, 2);
+    }
+
+    if (token.empty() || token.size() > 2) {
+        return false;
+    }
+
+    std::uint8_t value = 0;
+    for (char digit : token) {
+        std::uint8_t nibble = 0;
+        if (!hex_digit_to_value(digit, nibble)) {
+            return false;
+        }
+
+        value = static_cast<std::uint8_t>((value << 4U) | nibble);
+    }
+
+    byte = value;
+    return true;
+}
+
+inline bool process_hex_stream(
+    std::istream& input,
+    std::ostream& error_output,
+    TelemetryService& service
+) {
+    std::string token;
+    while (input >> token) {
+        std::uint8_t byte = 0;
+        if (!parse_hex_byte(token, byte)) {
+            error_output << "invalid hex byte: " << token << '\n';
+            return false;
+        }
+
+        service.process_byte(byte);
+    }
+
+    return true;
 }
 
 }  // namespace telemetry
