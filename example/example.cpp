@@ -11,6 +11,30 @@
 
 namespace {
 
+struct EventCounters {
+    std::uint32_t parsed_frames {};
+    std::uint32_t updated_values {};
+    std::uint32_t rejected_values {};
+};
+
+void count_event(const telemetry::TelemetryEvent& event, void* context) {
+    auto* counters = static_cast<EventCounters*>(context);
+
+    switch (event.type) {
+        case telemetry::TelemetryEventType::FrameParsed:
+            ++counters->parsed_frames;
+            break;
+
+        case telemetry::TelemetryEventType::SensorValueUpdated:
+            ++counters->updated_values;
+            break;
+
+        case telemetry::TelemetryEventType::SensorValueRejected:
+            ++counters->rejected_values;
+            break;
+    }
+}
+
 void process_frame(telemetry::TelemetryService& service, const telemetry::utils::RawFrameBytes& frame) {
     for (std::size_t i = 0; i < frame.size; ++i) {
         service.process_byte(frame.bytes[i]);
@@ -69,6 +93,8 @@ void print_door_state(const std::optional<telemetry::SensorValue>& value) {
 
 int main() {
     telemetry::TelemetryService service;
+    EventCounters counters {};
+    service.set_event_callback(count_event, &counters);
 
     const auto temperature_frame = telemetry::utils::make_frame(
         static_cast<std::uint8_t>(telemetry::SensorType::Temperature),
@@ -108,6 +134,10 @@ int main() {
     print_temperature(service.store().get_latest(telemetry::SensorType::Temperature));
     print_fuel_level(service.store().get_latest(telemetry::SensorType::FuelLevel));
     print_door_state(service.store().get_latest(telemetry::SensorType::DoorState));
+
+    std::cout << "events.frame_parsed: " << counters.parsed_frames << '\n';
+    std::cout << "events.value_updated: " << counters.updated_values << '\n';
+    std::cout << "events.value_rejected: " << counters.rejected_values << '\n';
 
     return 0;
 }
