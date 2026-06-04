@@ -35,6 +35,20 @@ target_link_libraries(telemetry_example
         telemetry_packet_parser
 )
 
+add_executable(telemetry_black_box
+    tests/integration/telemetry_black_box.cpp
+)
+
+target_include_directories(telemetry_black_box
+    PRIVATE
+        ${PROJECT_SOURCE_DIR}
+)
+
+target_link_libraries(telemetry_black_box
+    PRIVATE
+        telemetry_packet_parser
+)
+
 add_subdirectory(third_party/googletest)
 
 enable_testing()
