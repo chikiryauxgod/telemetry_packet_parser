@@ -10,6 +10,32 @@
 
 namespace {
 
+struct EventCounters {
+    std::uint32_t parsed_frames {};
+    std::uint32_t updated_values {};
+    std::uint32_t rejected_values {};
+    std::uint8_t last_raw_type {};
+};
+
+void count_event(const telemetry::TelemetryEvent& event, void* context) {
+    auto* counters = static_cast<EventCounters*>(context);
+    counters->last_raw_type = event.raw_type;
+
+    switch (event.type) {
+        case telemetry::TelemetryEventType::FrameParsed:
+            ++counters->parsed_frames;
+            break;
+
+        case telemetry::TelemetryEventType::SensorValueUpdated:
+            ++counters->updated_values;
+            break;
+
+        case telemetry::TelemetryEventType::SensorValueRejected:
+            ++counters->rejected_values;
+            break;
+    }
+}
+
 void process_frame(telemetry::TelemetryService& service, const telemetry::test::TestFrameBytes& frame) {
     for (std::size_t i = 0; i < frame.size; ++i) {
         service.process_byte(frame.bytes[i]);
@@ -113,4 +139,52 @@ TEST(TelemetryServiceTest, HandleNoiseBeforeFrame) {
 
     ASSERT_TRUE(value.has_value());
     EXPECT_FALSE(std::get<telemetry::DoorStateValue>(*value).open);
+}
+
+TEST(TelemetryServiceTest, EmitEventsForUpdatedValue) {
+    telemetry::TelemetryService service;
+    EventCounters counters {};
+    const auto frame = telemetry::test::make_frame(
+        static_cast<std::uint8_t>(telemetry::SensorType::FuelLevel),
+        {0x34, 0x12},
+        2
+    );
+
+    service.set_event_callback(count_event, &counters);
+    process_frame(service, frame);
+
+    EXPECT_EQ(counters.parsed_frames, 1U);
+    EXPECT_EQ(counters.updated_values, 1U);
+    EXPECT_EQ(counters.rejected_values, 0U);
+    EXPECT_EQ(counters.last_raw_type, static_cast<std::uint8_t>(telemetry::SensorType::FuelLevel));
+}
+
+TEST(TelemetryServiceTest, EmitEventForRejectedValue) {
+    telemetry::TelemetryService service;
+    EventCounters counters {};
+    const auto frame = telemetry::test::make_frame(0x7F, {0x10, 0x20}, 2);
+
+    service.set_event_callback(count_event, &counters);
+    process_frame(service, frame);
+
+    EXPECT_EQ(counters.parsed_frames, 1U);
+    EXPECT_EQ(counters.updated_values, 0U);
+    EXPECT_EQ(counters.rejected_values, 1U);
+    EXPECT_EQ(counters.last_raw_type, 0x7F);
+}
+
+TEST(TelemetryServiceTest, WorkWithoutEventCallback) {
+    telemetry::TelemetryService service;
+    const auto frame = telemetry::test::make_frame(
+        static_cast<std::uint8_t>(telemetry::SensorType::DoorState),
+        {0x01, 0x00},
+        1
+    );
+
+    process_frame(service, frame);
+
+    const auto value = service.store().get_latest(telemetry::SensorType::DoorState);
+
+    ASSERT_TRUE(value.has_value());
+    EXPECT_TRUE(std::get<telemetry::DoorStateValue>(*value).open);
 }
