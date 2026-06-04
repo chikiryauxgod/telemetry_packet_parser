@@ -25,6 +25,11 @@ add_executable(telemetry_example
     example/example.cpp
 )
 
+target_include_directories(telemetry_example
+    PRIVATE
+        ${PROJECT_SOURCE_DIR}
+)
+
 target_link_libraries(telemetry_example
     PRIVATE
         telemetry_packet_parser
@@ -42,6 +47,11 @@ add_executable(telemetry_unit_tests
     tests/unit/telemetry_store_test.cpp
     tests/unit/telemetry_service_test.cpp
     tests/unit/telemetry_service_smoke_test.cpp
+)
+
+target_include_directories(telemetry_unit_tests
+    PRIVATE
+        ${PROJECT_SOURCE_DIR}
 )
 
 target_link_libraries(telemetry_unit_tests

@@ -11,7 +11,7 @@
 TEST(FrameParserTest, ParseValidDoorFrame) {
     
     telemetry::FrameParser parser;
-    const auto bytes = telemetry::test::make_frame(0x03, {0x01, 0x00}, 1);
+    const auto bytes = telemetry::utils::make_frame(0x03, {0x01, 0x00}, 1);
 
     std::optional<telemetry::Frame> parsed;
     for (std::size_t i = 0; i < bytes.size; ++i) {
@@ -31,7 +31,7 @@ TEST(FrameParserTest, ParseValidDoorFrame) {
 TEST(FrameParserTest, IgnoreNoiseBeforeFrame) {
 
     telemetry::FrameParser parser;
-    const auto frame = telemetry::test::make_frame(0x03, {0x00, 0x00}, 1);
+    const auto frame = telemetry::utils::make_frame(0x03, {0x00, 0x00}, 1);
     constexpr std::array<std::uint8_t, 4> noise {0x00, 0x11, 0xAA, 0x55};
     std::optional<telemetry::Frame> parsed;
 
@@ -60,7 +60,7 @@ TEST(FrameParserTest, IgnoreNoiseBeforeFrame) {
 TEST(FrameParserTest, SkipFrameWithInvalidCRC) {
 
     telemetry::FrameParser parser;
-    auto bytes = telemetry::test::make_frame(0x03, {0x01, 0x00}, 1);
+    auto bytes = telemetry::utils::make_frame(0x03, {0x01, 0x00}, 1);
     bytes.bytes[bytes.size - 1] ^= 0x01U;
 
     for (std::size_t i = 0; i < bytes.size; ++i) {
@@ -71,7 +71,7 @@ TEST(FrameParserTest, SkipFrameWithInvalidCRC) {
 TEST(FrameParserTest, KeepUnknownTypeAsParsedFrame) {
 
     telemetry::FrameParser parser;
-    const auto bytes = telemetry::test::make_frame(0x7F, {0x10, 0x20}, 2);
+    const auto bytes = telemetry::utils::make_frame(0x7F, {0x10, 0x20}, 2);
 
     std::optional<telemetry::Frame> parsed;
     for (std::size_t i = 0; i < bytes.size; ++i) {
@@ -109,8 +109,8 @@ TEST(FrameParserTest, DropFrameWithTooLargeLength) {
 TEST(FrameParserTest, ParsesMultipleFramesFromByteRange) {
 
     telemetry::FrameParser parser;
-    const auto first = telemetry::test::make_frame(0x03, {0x00, 0x00}, 1);
-    const auto second = telemetry::test::make_frame(0x02, {0x34, 0x12}, 2);
+    const auto first = telemetry::utils::make_frame(0x03, {0x00, 0x00}, 1);
+    const auto second = telemetry::utils::make_frame(0x02, {0x34, 0x12}, 2);
 
     std::array<telemetry::Frame, 2> parsed {};
     std::size_t parsed_size = 0;

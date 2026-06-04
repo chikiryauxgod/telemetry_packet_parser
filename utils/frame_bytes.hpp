@@ -8,21 +8,21 @@
 #include "telemetry/frame.hpp"
 #include "telemetry/frame_parser.hpp"
 
-namespace telemetry::test {
+namespace telemetry::utils {
 
 inline constexpr std::size_t kMaxRawFrameSize = 1 + 1 + kMaxFrameDataSize + 1;
 
-struct TestFrameBytes {
+struct RawFrameBytes {
     std::array<std::uint8_t, kMaxRawFrameSize> bytes {};
     std::size_t size {};
 };
 
-inline TestFrameBytes make_frame(
+inline RawFrameBytes make_frame(
     std::uint8_t type,
     std::array<std::uint8_t, kMaxSensorDataSize> data,
     std::size_t data_size
 ) {
-    TestFrameBytes frame {};
+    RawFrameBytes frame {};
     frame.bytes[0] = kStartByte;
     frame.bytes[1] = static_cast<std::uint8_t>(1U + data_size);
     frame.bytes[2] = type;
@@ -37,4 +37,4 @@ inline TestFrameBytes make_frame(
     return frame;
 }
 
-}  // namespace telemetry::test
+}  // namespace telemetry::utils

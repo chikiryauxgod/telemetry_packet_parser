@@ -36,7 +36,7 @@ void count_event(const telemetry::TelemetryEvent& event, void* context) {
     }
 }
 
-void process_frame(telemetry::TelemetryService& service, const telemetry::test::TestFrameBytes& frame) {
+void process_frame(telemetry::TelemetryService& service, const telemetry::utils::RawFrameBytes& frame) {
     for (std::size_t i = 0; i < frame.size; ++i) {
         service.process_byte(frame.bytes[i]);
     }
@@ -46,7 +46,7 @@ void process_frame(telemetry::TelemetryService& service, const telemetry::test::
 
 TEST(TelemetryServiceTest, StoreValidTemperatureFrame) {
     telemetry::TelemetryService service;
-    const auto frame = telemetry::test::make_frame(
+    const auto frame = telemetry::utils::make_frame(
         static_cast<std::uint8_t>(telemetry::SensorType::Temperature),
         {0x2C, 0x01},
         2
@@ -63,17 +63,17 @@ TEST(TelemetryServiceTest, StoreValidTemperatureFrame) {
 
 TEST(TelemetryServiceTest, StoreSeveralValues) {
     telemetry::TelemetryService service;
-    const auto temperature_frame = telemetry::test::make_frame(
+    const auto temperature_frame = telemetry::utils::make_frame(
         static_cast<std::uint8_t>(telemetry::SensorType::Temperature),
         {0x9C, 0xFF},
         2
     );
-    const auto fuel_frame = telemetry::test::make_frame(
+    const auto fuel_frame = telemetry::utils::make_frame(
         static_cast<std::uint8_t>(telemetry::SensorType::FuelLevel),
         {0x34, 0x12},
         2
     );
-    const auto door_frame = telemetry::test::make_frame(
+    const auto door_frame = telemetry::utils::make_frame(
         static_cast<std::uint8_t>(telemetry::SensorType::DoorState),
         {0x01, 0x00},
         1
@@ -98,7 +98,7 @@ TEST(TelemetryServiceTest, StoreSeveralValues) {
 
 TEST(TelemetryServiceTest, IgnoreInvalidCRC) {
     telemetry::TelemetryService service;
-    auto frame = telemetry::test::make_frame(
+    auto frame = telemetry::utils::make_frame(
         static_cast<std::uint8_t>(telemetry::SensorType::Temperature),
         {0x2C, 0x01},
         2
@@ -112,7 +112,7 @@ TEST(TelemetryServiceTest, IgnoreInvalidCRC) {
 
 TEST(TelemetryServiceTest, IgnoreUnknownSensorType) {
     telemetry::TelemetryService service;
-    const auto frame = telemetry::test::make_frame(0x7F, {0x10, 0x20}, 2);
+    const auto frame = telemetry::utils::make_frame(0x7F, {0x10, 0x20}, 2);
 
     process_frame(service, frame);
 
@@ -124,7 +124,7 @@ TEST(TelemetryServiceTest, IgnoreUnknownSensorType) {
 TEST(TelemetryServiceTest, HandleNoiseBeforeFrame) {
     telemetry::TelemetryService service;
     constexpr std::array<std::uint8_t, 4> noise {0x00, 0x10, 0xAA, 0x55};
-    const auto frame = telemetry::test::make_frame(
+    const auto frame = telemetry::utils::make_frame(
         static_cast<std::uint8_t>(telemetry::SensorType::DoorState),
         {0x00, 0x00},
         1
@@ -144,7 +144,7 @@ TEST(TelemetryServiceTest, HandleNoiseBeforeFrame) {
 TEST(TelemetryServiceTest, EmitEventsForUpdatedValue) {
     telemetry::TelemetryService service;
     EventCounters counters {};
-    const auto frame = telemetry::test::make_frame(
+    const auto frame = telemetry::utils::make_frame(
         static_cast<std::uint8_t>(telemetry::SensorType::FuelLevel),
         {0x34, 0x12},
         2
@@ -162,7 +162,7 @@ TEST(TelemetryServiceTest, EmitEventsForUpdatedValue) {
 TEST(TelemetryServiceTest, EmitEventForRejectedValue) {
     telemetry::TelemetryService service;
     EventCounters counters {};
-    const auto frame = telemetry::test::make_frame(0x7F, {0x10, 0x20}, 2);
+    const auto frame = telemetry::utils::make_frame(0x7F, {0x10, 0x20}, 2);
 
     service.set_event_callback(count_event, &counters);
     process_frame(service, frame);
@@ -175,7 +175,7 @@ TEST(TelemetryServiceTest, EmitEventForRejectedValue) {
 
 TEST(TelemetryServiceTest, WorkWithoutEventCallback) {
     telemetry::TelemetryService service;
-    const auto frame = telemetry::test::make_frame(
+    const auto frame = telemetry::utils::make_frame(
         static_cast<std::uint8_t>(telemetry::SensorType::DoorState),
         {0x01, 0x00},
         1
